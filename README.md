@@ -1,191 +1,121 @@
 # windows-ram-tools
 
-**Indicatore di RAM nell'area di notifica di Windows, con pannello di allarme che si
-apre da solo quando la memoria sta per finire e ti lascia chiudere il processo colpevole
-prima che la macchina si pianti.**
+[Italiano](README.it.md) · **English**
 
-Un file sorgente, nessuna dipendenza, nessun installer: si compila con il compilatore C#
-che sta gia' dentro Windows.
+**A RAM indicator in the Windows notification area, with an alarm panel that opens by itself when memory is about to run out, so you can close the culprit before the machine freezes.**
 
-> Windows tray RAM monitor with a pop-up alarm panel that lets you kill the offending
-> process before the machine freezes. Single C# source file, no SDK, no NuGet, builds
-> with the .NET Framework compiler already present on every Windows. Interface and
-> documentation are in Italian.
+One source file, no dependencies, no installer: it builds with the C# compiler that already ships with Windows.
 
-## Perche' non e' il solito monitor di RAM
+> The interface and the documentation are in Italian. This README is in English; the Italian version is [README.it.md](README.it.md).
 
-Perche' non guarda la percentuale, guarda la **velocita'**.
+## Why this is not the usual RAM monitor
 
-Due giorni di campionamento ogni trenta secondi, 5665 misure, hanno mostrato una cosa
-controintuitiva: quella macchina ha passato otto ore e mezza sopra il novanta per cento
-di RAM occupata senza un solo problema, e settantasei minuti di fila al novantanove per
-cento senza bloccarsi. Quando la memoria si consuma piano, Windows ha tutto il tempo di
-comprimere e paginare e non se ne accorge nessuno.
+It does not watch the **percentage**. It watches the **speed**.
 
-A bloccare la macchina e' stato ogni volta un processo che si prendeva **oltre un giga in
-dieci secondi**. Per questo la soglia piu' importante del programma non e' una
-percentuale ma `CROLLO_MB`: il pannello compare mentre il crollo sta avvenendo, in tempo
-per fermarlo. I numeri, con i grafici e i colpevoli con nome e cognome, stanno in
-[`docs/perche-esiste.md`](docs/perche-esiste.md).
+Two days of sampling every thirty seconds, 5,665 measurements, showed something counter-intuitive: that machine spent eight and a half hours above 90% RAM usage without a single problem, and seventy-six minutes in a row at 99% without freezing. When memory is consumed slowly, Windows has time to compress and page, and nobody notices.
 
-## Cosa fa
+What froze the machine, every time, was a process that grabbed **more than a gigabyte in ten seconds**. That is why the most important threshold in the program is not a percentage but `CROLLO_MB`: the panel appears while the crash is happening, in time to stop it. The numbers, with charts and the culprits by name, are in [`docs/perche-esiste.md`](docs/perche-esiste.md) (in Italian).
 
-Nel tray compare un quadratino con la percentuale di RAM usata: verde sotto l'80 per
-cento, arancione dall'80, rosso dal 90 oppure quando restano meno di 600 MB liberi.
-Passando il mouse sopra si leggono i giga liberi e i tre processi piu' grossi.
+## What it does
 
-Il pannello di allarme si apre da solo, in basso a destra e sopra tutte le finestre, in
-tre casi:
+A small square in the tray shows the percentage of RAM in use: green below 80%, orange from 80%, red from 90% or when fewer than 600 MB are free. Hovering over it shows the free gigabytes and the three largest processes.
 
-| Condizione | Costante |
+The alarm panel opens by itself, bottom right and above all other windows, in three cases:
+
+| Condition | Constant |
 |---|---|
-| RAM oltre il 95 per cento | `SOGLIA_ALLARME` |
-| meno di 600 MB liberi | `LIBERI_CRITICI_MB` |
-| oltre 800 MB spariti in pochi secondi | `CROLLO_MB` |
+| RAM above 95% | `SOGLIA_ALLARME` |
+| Fewer than 600 MB free | `LIBERI_CRITICI_MB` |
+| More than 800 MB disappear in a few seconds | `CROLLO_MB` |
 
-Elenca i **trenta** processi piu' grossi **raggruppati per nome** - Brave gira con
-oltre venti processi, contarli separatamente non direbbe niente - con megabyte,
-gigabyte, quota percentuale sulla RAM installata e numero di processi. I primi tredici
-si vedono subito, gli altri scorrendo, e la barra di scorrimento resta dove l'hai
-lasciata anche mentre i numeri si aggiornano. L'ultima riga, grigia, riassume tutto
-quello che non ci sta: su una macchina normale i primi dodici nomi sono gia' l'ottanta
-per cento della memoria occupata, e senza quella riga sembra che il conto non torni.
+It lists the **thirty** largest processes **grouped by name** (Brave runs more than twenty processes; counting them separately would tell you nothing), with megabytes, gigabytes, share of installed RAM and number of processes. The first thirteen are visible straight away, the rest by scrolling, and the scrollbar stays where you left it while the numbers update. The last, grey line sums up everything that does not fit: on a normal machine the first twelve names already account for 80% of the memory in use, and without that line the total would look wrong.
 
-Si seleziona una riga e si preme "Chiudi questo": prova prima la chiusura educata con
-`CloseMainWindow()` e solo dopo tre secondi forza. I componenti di Windows sono grigi e
-protetti, non si chiudono.
+Select a row and press "Chiudi questo" (Close this): it first tries a polite close with `CloseMainWindow()` and only after three seconds forces it. Windows components are grey and protected; they cannot be closed.
 
-## Libera memoria: il programma agisce, non si limita ad avvisare
+## Free memory: the program acts, it does not just warn
 
-Il bottone verde in fondo al pannello, **Libera memoria adesso**, chiede a tutti
-i processi di restituire le pagine che non stanno usando. Non chiude niente e non
-e' un trucco: e' la stessa cosa che Windows fa da solo quando la memoria e' finita,
-solo che qui si fa prima, quando c'e' ancora margine.
+The green button at the bottom of the panel, **Libera memoria adesso** (Free memory now), asks every process to give back the pages it is not using. It closes nothing and it is not a trick: it is what Windows does by itself when memory runs out, except here it happens earlier, while there is still room.
 
-Misurato il 10/11/2026 su una macchina da 15,5 GB, con il browser e le chat aperte:
+Measured on 10/11/2026 on a 15.5 GB machine, with the browser and chat apps open:
 
-    120 processi sgomberati in 4 secondi
-    memoria libera da 2330 a 4605 MB   (+2275 MB)
-    brave    da 4412 a 655 MB
-    Ferdium  da 2211 a 501 MB
-    claude   da 2129 a 291 MB
+    120 processes cleared in 4 seconds
+    free memory from 2330 to 4605 MB   (+2275 MB)
+    brave    from 4412 to 655 MB
+    Ferdium  from 2211 to 501 MB
+    claude   from 2129 to 291 MB
 
-**Lo fa anche da solo.** Quando la memoria libera scende sotto gli 800 MB, oppure
-quando sparisce un giga di colpo, il programma sgombera senza chiedere niente e
-annota il risultato nel registro degli allarmi. Se lo sgombero basta a riportare
-la memoria sopra la soglia, il pannello non si apre nemmeno. Questo comportamento
-si toglie dal menu dell'icona, voce "Liberala da solo quando serve".
+**It also does it on its own.** When free memory drops below 800 MB, or when a gigabyte disappears suddenly, the program clears without asking and logs the result in the alarm register. If clearing is enough to bring memory back above the threshold, the panel does not even open. This behaviour can be switched off from the icon menu, entry "Liberala da solo quando serve" (Free it by itself when needed).
 
-Il prezzo da sapere: le pagine sgomberate finiscono nel file di scambio, quindi la
-prima volta che torni su una finestra lasciata da parte ci mette un istante a
-tornare pronta. Su un disco NVMe e' un prezzo onesto per non piantarsi.
+The price to know: the cleared pages end up in the swap file, so the first time you return to a window you left aside it takes a moment to come back. On an NVMe disk that is an honest price for not freezing.
 
-## Il pannello Claude di Office
+## The Claude panel for Office
 
-Il componente aggiuntivo Claude per Excel, Word e PowerPoint gira dentro WebView2 e
-**resta in memoria anche quando lo chiudi**: sei processi per circa 470 MB misurati.
+The Claude add-in for Excel, Word and PowerPoint runs inside WebView2 and **stays in memory even when you close it**: six processes, about 470 MB measured.
 
-In fondo al pannello c'e' una riga che dice **se e' acceso**, senza dover premere
-niente: "Claude Office ACCESO 470 MB" in arancione quando sta tenendo memoria, "Claude
-Office spento" in verde quando non c'e'. Accanto, il comando che porta nell'altro stato.
+At the bottom of the panel there is a line that tells you **whether it is on**, without pressing anything: "Claude Office ACCESO 470 MB" in orange when it is holding memory, "Claude Office spento" (off) in green when it is not. Next to it, the command that switches state.
 
-**Spegni e libera** chiude quei processi e la riga di stato mostra quanti MB ha
-recuperato. Chiude solo quelli: `msedgewebview2.exe` lo usano anche Widgets, Copilot,
-Outlook, Teams e Discord, quindi il filtro non guarda il nome del processo ma la sua
-riga di comando, e tiene solo chi lavora nel profilo dei componenti aggiuntivi di Office
-(`...\Office\16.0\Wef\webview2`).
+**Spegni e libera** (Turn off and free) closes those processes, and the status line shows how many MB it recovered. It closes only those: `msedgewebview2.exe` is also used by Widgets, Copilot, Outlook, Teams and Discord, so the filter does not look at the process name but at its command line, and keeps only the ones working in the Office add-ins profile (`...\Office\16.0\Wef\webview2`).
 
-**Accendi in Office** porta Excel (o Word, o PowerPoint) in primo piano e manda
-Ctrl+Alt+C, la scorciatoia del componente aggiuntivo, poi ricontrolla lo stato. Se non
-c'e' nessun Office aperto il comando e' spento e lo dice, senza finestrelle.
+**Accendi in Office** (Turn on in Office) brings Excel (or Word, or PowerPoint) to the front and sends Ctrl+Alt+C, the add-in shortcut, then checks the state again. If no Office is open the command is disabled and says so, without pop-ups.
 
-Lo stato si aggiorna da solo ogni dieci secondi mentre il pannello e' aperto. Costa
-quanto contare i processi, non quanto una query WMI: la classificazione dei PID resta in
-cache e WMI si interroga solo quando compare un processo mai visto, oppure - sempre -
-un attimo prima di chiudere qualcosa, perche' sui PID riciclati non si scherza.
+The state refreshes every ten seconds while the panel is open. It costs about as much as counting processes, not as much as a WMI query: the PID classification is cached, and WMI is queried only when an unknown process appears, or always just before closing something, because recycled PIDs are not to be trusted.
 
-I due comandi sono anche nel menu dell'icona nel tray.
+Both commands are also in the tray icon menu.
 
-Quello che il programma **non** fa e' il blocco IFEO, cioe' scrivere
-`Debugger=systray.exe` sotto `Image File Execution Options\msedgewebview2.exe`. Quel
-trucco gira in rete come soluzione, impedisce del tutto a WebView2 di partire e rompe il
-componente aggiuntivo con "Non e' possibile avviare questo componente aggiuntivo"
-(`CO_E_SERVER_EXEC_FAILURE`). Qui si chiudono dei processi, e basta: il registro non si
-tocca.
+What the program does **not** do is IFEO blocking, that is writing `Debugger=systray.exe` under `Image File Execution Options\msedgewebview2.exe`. That trick circulates online as a fix; it stops WebView2 from starting at all and breaks the add-in with "Non e' possibile avviare questo componente aggiuntivo" (`CO_E_SERVER_EXEC_FAILURE`). Here processes are closed, and that is all: the registry is not touched.
 
-Il pannello **non ruba il fuoco della tastiera**: se stai scrivendo continui a scrivere.
-Aperto dall'allarme si richiude da solo quando si risale sopra 1,5 GB liberi; aperto a
-mano col doppio clic sull'icona resta aperto finche' non lo chiudi tu. C'e' un pulsante
-per farlo stare zitto mezz'ora. Ogni allarme viene annotato in
-`%USERPROFILE%\Downloads\claude_ram_allarmi.csv`.
+The panel **does not steal keyboard focus**: if you are typing, you keep typing. Opened by an alarm it closes by itself once you climb back above 1.5 GB free; opened by hand with a double-click on the icon it stays open until you close it. There is a button to silence it for half an hour. Every alarm is logged to `%USERPROFILE%\Downloads\claude_ram_allarmi.csv`.
 
-## Compilare
+## Build
 
-    .\build.ps1            # produce bin\ClaudeRamTray.exe
-    .\build.ps1 -Avvia     # compila e lancia
+    .\build.ps1            # produces bin\ClaudeRamTray.exe
+    .\build.ps1 -Avvia     # builds and launches
 
-Non serve nessun SDK, nessun NuGet, nessun Visual Studio: si usa `csc.exe` della .NET
-Framework 4, che si trova in `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\` su
-qualunque Windows dal 2010 in avanti. L'eseguibile che ne esce e' un file solo da 20 KB.
+No SDK, no NuGet, no Visual Studio: it uses `csc.exe` from .NET Framework 4, found in `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\` on any Windows since 2010. The resulting executable is a single 20 KB file.
 
-Questo e' un vincolo di progetto, non una pigrizia: il programma deve poter essere
-ricompilato su una macchina qualsiasi, anche in mezzo a un guaio, senza prima installare
-mezzo gigabyte di strumenti.
+This is a project constraint, not laziness: the program must be rebuildable on any machine, even in the middle of a problem, without first installing half a gigabyte of tools.
 
-## Installare e disinstallare
+## Install and uninstall
 
-    .\install.ps1     # compila, mette in avvio automatico (HKCU Run), lancia
-    .\uninstall.ps1   # ferma e toglie dall avvio automatico
+    .\install.ps1     # builds, sets autostart (HKCU Run), launches
+    .\uninstall.ps1   # stops it and removes autostart
 
-**Parte da solo a ogni accensione del PC.** A ogni avvio il programma riscrive la
-propria voce in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` con il percorso da
-cui sta girando in quel momento: se sposti la cartella continua a partire lo stesso,
-senza dover reinstallare niente. Chi non lo vuole lo toglie con `uninstall.ps1` o dalla
-voce di menu "Avvia con Windows".
+**It starts by itself at every boot.** On each start the program rewrites its own entry in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` with the path it is running from: if you move the folder it still starts, without reinstalling anything. Whoever does not want this removes it with `uninstall.ps1` or from the "Avvia con Windows" (Start with Windows) menu entry.
 
-Niente UAC, niente servizi, niente scritture fuori dal profilo utente: gira tutto nel
-contesto dell'utente che lo lancia.
+No UAC, no services, no writes outside the user profile: everything runs in the context of the user who launches it.
 
-## Quanto pesa
+## Memory footprint
 
-Da 10 a 18 MB a regime, 4 MB nei primi secondi dopo l'avvio. WinForms ne pretende una
-trentina appena parte, cosi' il programma restituisce a Windows le pagine che non sta
-usando: subito dopo la partenza, poi ogni cinque minuti, e ogni volta che il pannello si
-chiude. Misurato per sette minuti di fila, il rientro si vede a occhio nella serie:
+10 to 18 MB in steady state, 4 MB in the first seconds after start. WinForms asks for about thirty MB as soon as it starts, so the program gives back to Windows the pages it does not use: right after startup, then every five minutes, and every time the panel closes. Measured over seven minutes in a row, the drop is visible in the series:
 
     20:03:43  16 MB
-    20:04:13  10 MB   <- sgombero
+    20:04:13  10 MB   <- cleared
     20:05:43  15 MB
     20:08:43  18 MB
 
-Sarebbe stato ridicolo il contrario: un monitor di RAM che si tiene trenta MB per dirti
-che la RAM sta finendo.
+The opposite would have been ridiculous: a RAM monitor that keeps thirty MB to tell you RAM is running out.
 
-## Struttura
+## Structure
 
-Due strumenti, che fanno due lavori diversi: il monitor vive sempre acceso e
-agisce in continuazione, lo script del bloatware si lancia una volta e cambia la
-configurazione della macchina.
+Two tools doing two different jobs: the monitor is always on and acts continuously; the bloatware script runs once and changes the machine's configuration.
 
-    src/ClaudeRamTray.cs      il monitor: tutto il programma, file unico
-    build.ps1                 compilazione con csc.exe
-    install.ps1               build + avvio automatico + lancio
-    uninstall.ps1             stop + rimozione avvio automatico
+    src/ClaudeRamTray.cs      the monitor: the whole program, single file
+    build.ps1                 build with csc.exe
+    install.ps1               build + autostart + launch
+    uninstall.ps1             stop + remove autostart
 
-    debloat/bloatware.ps1     spegne i servizi inutili, portabile su qualunque PC
-    debloat/README.md         come si usa e cosa non tocca di proposito
+    debloat/bloatware.ps1     turns off unnecessary services, portable to any PC
+    debloat/README.md         how to use it and what it deliberately does not touch
 
-    docs/perche-esiste.md     i dati misurati da cui vengono le soglie
-    docs/nuovo-pc.md          la sequenza per alleggerire un PC da zero
-    CLAUDE.md                 istruzioni per lavorarci con Claude Code
+    docs/perche-esiste.md     the measured data behind the thresholds (Italian)
 
-## Requisiti
+## Requirements
 
-Windows 10 o 11, .NET Framework 4 (c'e' gia'). Niente altro.
+Windows 10 or 11, .NET Framework 4 (already present). Nothing else.
 
-## Licenza
+## License
 
-**PolyForm Noncommercial 1.0.0**, vedi [LICENSE](LICENSE).
+**PolyForm Noncommercial 1.0.0**, see [LICENSE](LICENSE).
 
-Puoi usarlo, modificarlo e forkarlo per scopi personali e non commerciali.
-Non puoi usarlo a scopo commerciale senza un permesso scritto dell'autore.
+You may use, modify and fork it for personal and non-commercial purposes.
+You may not use it commercially without the author's written permission.
