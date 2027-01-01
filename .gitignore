@@ -1,0 +1,9 @@
+bin/
+obj/
+*.exe
+*.pdb
+*.user
+.vs/
+
+# file di sessione di Claude Code, non appartiene al repo
+.claude-active.json
